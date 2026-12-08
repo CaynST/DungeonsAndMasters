@@ -326,3 +326,28 @@ un rasgo de nivel 2 cuyo efecto depende del dominio.
 nivel 1; se añade **R-19** para retomarlo cuando exista subida de nivel/dominio.
 **Consecuencia:** no se introduce una regla ficticia; la deuda queda explícita y testeable cuando
 se aborde el nivel 2.
+
+## ADR-025 — Carga variable como regla pura de dominio y velocidad efectiva en los servicios
+**Contexto:** R-15 mostró peso y capacidad sin afectar al movimiento. R-18b exige aplicar los
+umbrales de carga variable del SRD 5e (FUE × 5 / × 10 / × 15) al movimiento de los jugadores sin
+tocar las reglas de combate ni el contrato del DM. El motor expresa la velocidad en casillas de
+5 pies, no en pies.
+
+**Alternativas:** (a) calcular la penalización solo en el frontend; (b) mover el cálculo a
+`engine.rules` y añadir campos calculados mutables a `PlayerCharacter`; (c) crear una regla pura
+en `domain` y resolver la ficha en los servicios.
+
+**Decisión:** (c). `EncumbranceRules` es una clase pura en `com.dndmasters.domain` con los
+umbrales, la banda (`NORMAL`, `ENCUMBERED`, `HEAVILY_ENCUMBERED`, `OVER_MAXIMUM`), la
+penalización en casillas (−2 / −4) y la velocidad efectiva (0 por encima del máximo).
+`PlayerCharacter` la usa para exponer `effectiveSpeed` y `encumbranceLevel` sin depender de
+`engine`, respetando ADR-017. `CampaignService` combina condiciones y carga al iniciar turno y al
+reiniciar la economía; `GameService` la aplica al movimiento, la carrera y el coste de levantarse.
+Solo los tokens `PLAYER` con `refId` resuelven una ficha: enemigos y PNJ usan ids de plantilla y
+los tokens legacy conservan la velocidad base.
+
+**Consecuencia:** una única fuente de verdad sirve al motor y a la ficha; no hay migración ni
+cambios en el contrato de acciones. La carga se lee de la ficha viva en cada movimiento, por lo que
+una compra se aplica aunque el token se creara con la velocidad base. Quedan como deuda el
+recálculo forzado de `movementMax` a mitad de turno, los tokens sin ficha y los avisos intermedios
+en la tienda (ver `TECH_DEBT.md`).

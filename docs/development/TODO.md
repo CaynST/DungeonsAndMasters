@@ -25,7 +25,7 @@ Prioridad: P0 (bloquea la demo) · P1 (fidelidad D&D) · P2 (pulido) · P3 (opci
 | R-16 | Ventaja/desventaja expuesta en la UI (el motor ya la soporta) | P2 | done |
 | R-17 | d100 en la mesa de dados | P3 | done |
 | R-18 | Consumo de munición en combate (flechas/virotes) para ataques de arma a distancia de jugadores | P3 | done |
-| R-18b | Penalización de carga en el movimiento (separada de R-18 para no alterar reglas de combate ajenas) | P3 | pending |
+| R-18b | Penalización de carga en el movimiento: FUE×5 (−2 casillas), FUE×10 (−4) y FUE×15 (velocidad 0) | P3 | done |
 | R-19 | Canalizar divinidad y dominios de clérigo (nivel 2) — decisión A: diferido hasta que exista subida de nivel | P2 | pending |
 
 ## Producto / UX
@@ -93,3 +93,4 @@ Prioridad: P0 (bloquea la demo) · P1 (fidelidad D&D) · P2 (pulido) · P3 (opci
 | D-41 | Accesibilidad AA en pantallas no-VTT: foco, teclado, contraste, aria, reduced-motion | done |
 | D-42 | Consumo de munición (flechas/virotes) en ataques de arma a distancia de jugadores (R-18) | done |
 | D-43 | Reconciliación documental: IDs D-16/17/20, conteos, B-03 = A y alcance U-07A | done |
+| D-44 | Carga variable en movimiento: velocidad efectiva en turno, movimiento, carrera y ficha | done |

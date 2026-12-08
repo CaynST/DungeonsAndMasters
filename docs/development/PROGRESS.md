@@ -1,3 +1,46 @@
+## 2026-12-08 — R-18b: carga variable aplicada al movimiento
+
+**Objetivo:** aplicar los umbrales de carga variable del SRD 5e a la velocidad de los tokens de
+jugador sin tocar otras reglas ni el contrato del DM.
+
+**Acciones**
+- `EncumbranceRules` (regla pura) define `FUE × 5`, `FUE × 10` y `FUE × 15`, las penalizaciones
+  de 2 y 4 casillas (10/20 pies) y velocidad 0 por encima del máximo. Vive en `domain` para que la
+  ficha exponga sus valores sin crear una dependencia `domain → engine` (ADR-017).
+- `PlayerCharacter` conserva `totalCarriedWeight`, `carryingCapacity` e `isEncumbered` (ahora
+  documentado como máximo superado) y añade `effectiveSpeed()`, `encumbranceLevel()` y sus getters
+  serializados para la UI.
+- `CampaignService` combina condiciones y carga al iniciar turno y al reiniciar la economía;
+  resuelve la ficha por `refId` **solo** en tokens `PLAYER`, porque enemigos y PNJ usan ids de
+  plantilla. Los tokens sin ficha conservan la velocidad base ajustada por condiciones.
+- `GameService.move` usa la velocidad efectiva para el límite acumulado y rechaza con un mensaje
+  explícito el movimiento por encima del máximo; `DASH` y `STAND_UP` aplican la misma velocidad.
+- `CharacterSheet` muestra la velocidad efectiva con la penalización entre paréntesis y un aviso
+  por nivel (sobrecargado, muy sobrecargado o máximo superado). El tipo `PlayerCharacter` del
+  frontend incorpora `effectiveSpeed` y `encumbranceLevel`.
+
+**Verificación (TDD)**
+- **Rojo** capturado: `EncumbranceRulesTest` y `EncumbranceIntegrationTest` no compilaban por la
+  API ausente; `CharacterSheet.test.tsx` falló en los tres casos de velocidad efectiva.
+- **Verde** focalizado: 6 tests unitarios de la regla y 6 de integración (normal, sobrecargado,
+  muy sobrecargado, máximo superado, carrera y fallback legacy).
+- Backend completo: **345 tests** en verde (`mvn test`). Una ejecución intermedia falló solo en
+  `FightingStyleIntegrationTest#greatWeaponFightingRerolls...` (bucle probabilístico preexistente);
+  pasó en aislamiento y la repetición completa quedó verde.
+- Frontend: **82 tests** en verde con `pnpm test --maxWorkers=1 --no-file-parallelism
+  --testTimeout=30000`, `pnpm build` en verde y `pnpm lint` sin errores (avisos preexistentes).
+
+**Commits**
+- `test(rules): reproduce missing variant encumbrance on movement`
+- `test(ui): reproduce effective speed display on the character sheet`
+- `feat(rules): apply variant encumbrance to player movement`
+- `feat(ui): show effective speed and encumbrance penalty`
+- `docs(development): record R-18b encumbrance movement`
+
+**Siguiente paso**
+- U-07B sigue pendiente (generación de escenas). Deuda acotada de R-18b en `TECH_DEBT.md`: la
+  sobrecarga solo afecta a tokens de jugador con ficha y no hay recálculo forzado a mitad de turno.
+
 # PROGRESS
 
 ## 2026-11-08 — Reconciliación documental (auditoría)

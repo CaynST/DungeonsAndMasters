@@ -1,5 +1,17 @@
 # CHANGELOG (desarrollo)
 
+## 2026-12-08
+
+- **D-44** `feat(rules)` — **Carga variable (R-18b)** aplicada al movimiento de jugadores.
+  `EncumbranceRules` fija los umbrales SRD `FUE × 5` / `× 10` / `× 15`: sobrecargado resta
+  **2 casillas** (10 pies), muy sobrecargado **4 casillas** (20 pies) y por encima del máximo la
+  velocidad normal es **0**. `PlayerCharacter` expone `effectiveSpeed` y `encumbranceLevel`
+  manteniendo peso/capacidad; `CampaignService` aplica la velocidad efectiva al iniciar turno y al
+  reiniciar la economía, y `GameService` la aplica a movimiento, carrera y levantarse. La ficha
+  muestra la velocidad efectiva y la penalización. Solo tokens `PLAYER` con ficha heredan la
+  carga; tokens legacy o sin personaje conservan su velocidad base. Verificación: **345 tests**
+  backend y **82** frontend en verde.
+
 ## 2026-11-08
 
 - **D-43** `docs(development)` — Reconciliación documental tras la auditoría: IDs D-16/D-17/D-20
