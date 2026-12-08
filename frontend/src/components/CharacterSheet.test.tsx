@@ -77,16 +77,63 @@ describe("CharacterSheet", () => {
     expect(screen.queryByText(/Sobrecargado/)).not.toBeInTheDocument();
   });
 
-  it("warns about encumbrance without changing speed", () => {
+  it("shows the encumbered effective speed and the two-square penalty", () => {
     render(
       <CharacterSheet
-        character={{ ...kael, carriedWeight: 220, carryingCapacity: 210, encumbered: true }}
+        character={{
+          ...kael,
+          carriedWeight: 75,
+          carryingCapacity: 210,
+          encumbered: false,
+          effectiveSpeed: 4,
+          encumbranceLevel: "ENCUMBERED",
+        }}
       />,
     );
 
+    expect(screen.getByText("4")).toBeInTheDocument();
+    expect(screen.getByText("(−2)")).toBeInTheDocument();
     expect(screen.getByText(/Sobrecargado/)).toBeInTheDocument();
-    expect(screen.getByText(/220 lb supera tu capacidad de 210 lb/)).toBeInTheDocument();
-    expect(screen.getByText("6")).toBeInTheDocument(); // speed stays at 6
+    expect(screen.getByText(/−2 casillas \(−10 pies\)/)).toBeInTheDocument();
+  });
+
+  it("shows the heavily encumbered speed and the four-square penalty", () => {
+    render(
+      <CharacterSheet
+        character={{
+          ...kael,
+          carriedWeight: 150,
+          carryingCapacity: 210,
+          encumbered: false,
+          effectiveSpeed: 2,
+          encumbranceLevel: "HEAVILY_ENCUMBERED",
+        }}
+      />,
+    );
+
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("(−4)")).toBeInTheDocument();
+    expect(screen.getByText(/Muy sobrecargado/)).toBeInTheDocument();
+    expect(screen.getByText(/−4 casillas \(−20 pies\)/)).toBeInTheDocument();
+  });
+
+  it("shows zero speed over the maximum load", () => {
+    render(
+      <CharacterSheet
+        character={{
+          ...kael,
+          carriedWeight: 220,
+          carryingCapacity: 210,
+          encumbered: true,
+          effectiveSpeed: 0,
+          encumbranceLevel: "OVER_MAXIMUM",
+        }}
+      />,
+    );
+
+    expect(screen.getByText("0")).toBeInTheDocument();
+    expect(screen.getByText(/220 lb superan tu máximo de 210 lb/)).toBeInTheDocument();
+    expect(screen.getByText(/No puedes moverte con normalidad/)).toBeInTheDocument();
   });
 
   it("names the use-item control with the item and keeps a level-two heading", async () => {
