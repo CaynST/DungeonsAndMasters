@@ -1,5 +1,19 @@
 # CHANGELOG (desarrollo)
 
+## 2026-12-08
+
+- **U-07B / D-44** `feat(dm)` — **Generación de escenas y mapas a mitad de aventura**.
+  Nueva acción estructurada `GENERATE_SCENE` con `theme` validado y `title` opcional.
+  `MapGenerator.isSupportedTheme` expone los 14 temas soportados; `CampaignService.generateScene`
+  persiste un `MapEntity` + `SceneEntity` al final del orden, lo activa, pasa la campaña a
+  `EXPLORATION` y coloca a la partida en casillas libres. `GameService.applyDm` genera antes de
+  invocar/abrir combate, registra `SCENE_GENERATED` con escena/mapa/tema/título y rechaza temas
+  desconocidos con `SCENE_GENERATION_FAILED` sin excepciones; `DmActionValidator` normaliza el
+  tema y descarta acciones inválidas. Prompt del DM y contrato de acciones actualizados. Sin
+  cambios de frontend: `GameState`/`Board` ya renderizan la escena activa. Verificación: **343
+  tests** backend en verde, **80 tests** frontend, build y lint correctos (solo avisos
+  preexistentes).
+
 ## 2026-11-08
 
 - **D-43** `docs(development)` — Reconciliación documental tras la auditoría: IDs D-16/D-17/D-20

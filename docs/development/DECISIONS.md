@@ -326,3 +326,33 @@ un rasgo de nivel 2 cuyo efecto depende del dominio.
 nivel 1; se añade **R-19** para retomarlo cuando exista subida de nivel/dominio.
 **Consecuencia:** no se introduce una regla ficticia; la deuda queda explícita y testeable cuando
 se aborde el nivel 2.
+
+## ADR-025 — Escenas procedurales generadas por el DM (U-07B)
+
+**Contexto:** U-07A permitió invocar enemigos en la escena actual, pero el DM no podía abrir una
+zona nueva. La petición de U-07B acota el alcance a tema + título: el motor construye el mapa y
+coloca al grupo, sin simulación de mundo ni contenido de mapa inventado por la IA. Las escenas
+existentes se recuperan por `orderIndex` y `SHIFT_SCENE` navega por ese orden.
+
+**Alternativas:** (a) insertar la escena en `current + 1` y reindexar las posteriores; (b)
+añadirla después del orden máximo existente; (c) pedir a la IA el mapa completo (tamaño, muros,
+obstáculos, enemigos), fuera del alcance.
+
+**Decisión:** (b) con estas reglas:
+- `MapGenerator` expone `isSupportedTheme` con los 14 temas que ya sabe dibujar; `randomTheme`
+  conserva su lista original para no alterar las aventuras generadas.
+- `CampaignService.generateScene` valida el tema antes de escribir, genera un mapa 14×10, persiste
+  `MapEntity` y `SceneEntity` con `kind = EXPLORATION` y orden máximo + 1, activa la escena, pasa la
+  campaña a `EXPLORATION` y coloca a la partida en casillas libres. Sin título, usa el nombre del
+  tema. Los temas inválidos lanzan `IllegalArgumentException` sin efectos parciales.
+- `GameService.applyDm` trata `GENERATE_SCENE` después de `SHIFT_SCENE` y antes de `SPAWN_ENEMY` y
+  `START_COMBAT`, de modo que un mismo turno del DM puede generar la escena y poblarla. Un tema
+  inválido se rechaza con evento + id de acción, nunca con una excepción no controlada.
+- El validador normaliza tema/título y descarta la acción si el tema no es válido; la validación se
+  repite en `CampaignService` porque es la frontera autoritativa.
+- No se toca el frontend: `GameState` ya expone la escena y el mapa activos y `Board` los dibuja.
+
+**Consecuencia:** el DM gana escenas nuevas sin migraciones, sin reordenar contenido existente y sin
+depender de la IA para el mapa. Queda como deuda la inserción inmediata tras la escena actual, los
+`kind`/tamaños fijos, el cierre del combate activo al cambiar de escena y la concurrencia sobre
+`orderIndex`.

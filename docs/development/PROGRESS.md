@@ -1,5 +1,43 @@
 # PROGRESS
 
+## 2026-12-08 — U-07B: el DM genera escenas y mapas nuevos a mitad de aventura
+
+**Objetivo:** permitir que el DM traslade al grupo a una zona nueva construida por el motor, sin
+simulación de mundo por IA ni reescribir el VTT.
+
+**Acciones**
+- `MapGenerator.isSupportedTheme` publica los 14 temas que `generate` sabe dibujar (sin distinguir
+  mayúsculas ni espacios), manteniendo `randomTheme` con su distribución original.
+- `DmAction` incorpora `theme`/`title` y la factoría `generateScene`; `DmActionValidator`
+  añade `GENERATE_SCENE`, normaliza el tema y descarta temas desconocidos o vacíos.
+- `CampaignService.generateScene(campaignId, theme, title)` valida el tema, genera un mapa 14×10,
+  persiste `MapEntity` + `SceneEntity` con orden máximo + 1 y kind `EXPLORATION`, activa la escena,
+  pasa la campaña a `EXPLORATION`, coloca a la partida con `ensurePartyInScene` y devuelve `Scene`.
+  Un tema inválido lanza `IllegalArgumentException` antes de persistir nada.
+- `GameService.applyDm` procesa `GENERATE_SCENE` antes de `SPAWN_ENEMY`/`START_COMBAT`, actualiza
+  la escena local para las acciones siguientes, registra `SCENE_GENERATED` (sceneId, orderIndex,
+  theme, title, mapId) y `GENERATE_SCENE:<id>`; los temas inválidos producen
+  `SCENE_GENERATION_FAILED` y `GENERATE_SCENE_FAILED:UNKNOWN_THEME` sin lanzar.
+- Prompt del DM actualizado con el nuevo tipo, los temas válidos y la instrucción de no inventar el
+  mapa. Sin cambios de frontend.
+
+**Verificación (TDD)**
+- **Rojo** capturado: los tests nuevos no compilaban por ausencia de `MapGenerator.isSupportedTheme`,
+  `DmAction.generateScene` y `CampaignService.generateScene`.
+- **Verde** focalizado: 7 tests de `SceneGenerationIntegrationTest`, 2 de `DmActionValidatorTest` y
+  1 de `MapGeneratorTest`.
+- Backend completo: **343 tests** en verde (`mvn test`).
+- Frontend: **80 tests** en verde, `npm run build` correcto y `npm run lint` sin errores (avisos
+  preexistentes en Admin, Board, CharacterCreation, ActionBar y Game). No se modificó el frontend.
+
+**Commits**
+- `feat(dm): generate procedural scenes mid-adventure` (código y tests)
+- `docs(development): record U-07B scene generation`
+
+**Siguiente paso**
+- Deuda en `TECH_DEBT.md`: orden al final en vez de inserción inmediata, kind/tamaño fijos,
+  combate activo no se cierra al cambiar de escena y colocación sin línea de visión.
+
 ## 2026-11-08 — Reconciliación documental (auditoría)
 
 **Objetivo:** corregir la deriva documental detectada tras las oleadas, sin tocar código de producción.
