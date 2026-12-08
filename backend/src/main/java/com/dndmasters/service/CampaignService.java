@@ -13,6 +13,7 @@ import com.dndmasters.domain.CampaignPage;
 import com.dndmasters.domain.CampaignStatus;
 import com.dndmasters.domain.Cell;
 import com.dndmasters.domain.CombatState;
+import com.dndmasters.domain.EncumbranceRules;
 import com.dndmasters.domain.EntityKind;
 import com.dndmasters.domain.GameEntity;
 import com.dndmasters.domain.GameMap;
@@ -663,25 +664,43 @@ public class CampaignService {
     @Transactional
     public void resetTurnUsage(Long entityId) {
         entity(entityId).ifPresent(e -> {
-            int speed = com.dndmasters.engine.combat.ConditionRules.effectiveSpeed(
-                    e.getSpeed(), com.dndmasters.engine.combat.Conditions.of(e));
+            int speed = effectiveSpeed(e);
             com.dndmasters.engine.combat.TurnEconomy.reset(e.getData(), speed);
             saveEntity(e);
         });
     }
 
     /**
+     * Effective walking speed for a token: conditions first, then the variant encumbrance
+     * of the character sheet behind {@code refId}. Tokens without a character (legacy or
+     * non-character actors) keep the condition-adjusted base speed.
+     */
+    private int effectiveSpeed(GameEntity entity) {
+        int conditionSpeed = com.dndmasters.engine.combat.ConditionRules.effectiveSpeed(
+                entity.getSpeed(), com.dndmasters.engine.combat.Conditions.of(entity));
+        return EncumbranceRules.effectiveSpeed(conditionSpeed, characterOf(entity));
+    }
+
+    private PlayerCharacter characterOf(GameEntity entity) {
+        // Enemy/NPC tokens also carry a refId (template id), so only player tokens may
+        // resolve a character sheet and inherit its encumbrance.
+        if (entity.getKind() != EntityKind.PLAYER || entity.getRefId() == null) {
+            return null;
+        }
+        return characters.findById(entity.getRefId()).map(characterMapper::toDomain).orElse(null);
+    }
+
+    /**
      * Starts a creature's turn: expires timed conditions, then refreshes the turn economy
-     * with the effective speed (exhaustion or grappling can reduce or nullify it).
+     * with the effective speed (exhaustion, grappling or variant encumbrance can reduce or
+     * nullify it).
      */
     @Transactional
     public void startTurn(Long campaignId, Long entityId) {
         entity(entityId).ifPresent(e -> {
             List<com.dndmasters.engine.combat.Condition> expired =
                     com.dndmasters.engine.combat.Conditions.tick(e);
-            com.dndmasters.engine.combat.ConditionSet conditions =
-                    com.dndmasters.engine.combat.Conditions.of(e);
-            int speed = com.dndmasters.engine.combat.ConditionRules.effectiveSpeed(e.getSpeed(), conditions);
+            int speed = effectiveSpeed(e);
             com.dndmasters.engine.combat.TurnEconomy.reset(e.getData(), speed);
 
             boolean rageEnded = false;

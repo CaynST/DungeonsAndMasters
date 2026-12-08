@@ -34,6 +34,12 @@ export function CharacterSheet({
     character.inventory.reduce((total, item) => total + (item.weight ?? 0) * item.quantity, 0);
   const carryingCapacity = character.carryingCapacity ?? character.stats.strength * 15;
   const encumbered = character.encumbered ?? carriedWeight > carryingCapacity;
+  // Variant encumbrance (R-18b). The backend is authoritative; legacy payloads fall back
+  // to the base speed, and the over-maximum boolean covers old persisted sheets.
+  const encumbranceLevel = character.encumbranceLevel ?? (encumbered ? "OVER_MAXIMUM" : "NORMAL");
+  const effectiveSpeed = character.effectiveSpeed ?? (encumbered ? 0 : character.speed);
+  const speedPenalty = Math.max(0, character.speed - effectiveSpeed);
+  const encumbranceWarning = encumbranceMessage(encumbranceLevel, carriedWeight, carryingCapacity);
 
   return (
     <div className="panel p-4">
@@ -67,7 +73,12 @@ export function CharacterSheet({
         </div>
         <div className="border-x border-parchment/10">
           <p className="text-[10px] uppercase tracking-widest text-muted">Velocidad</p>
-          <p className="title-display text-lg text-ink">{character.speed}</p>
+          <p className="title-display text-lg text-ink">
+            {effectiveSpeed}
+            {speedPenalty > 0 && (
+              <span className="ml-1 text-[11px] font-normal text-crimson-soft">(−{speedPenalty})</span>
+            )}
+          </p>
         </div>
         <div>
           <p className="text-[10px] uppercase tracking-widest text-muted">Carga</p>
@@ -77,13 +88,12 @@ export function CharacterSheet({
         </div>
       </div>
 
-      {encumbered && (
+      {encumbranceWarning && (
         <p
           role="status"
           className="mb-3 rounded-md border border-[#B0364B]/40 bg-[#B0364B]/10 px-3 py-1.5 text-[11px] text-[#e7a3ad]"
         >
-          Sobrecargado: {formatWeight(carriedWeight)} lb supera tu capacidad de {carryingCapacity} lb. La velocidad no
-          cambia todavía.
+          {encumbranceWarning}
         </p>
       )}
 
@@ -167,6 +177,25 @@ export function CharacterSheet({
       )}
     </div>
   );
+}
+
+type EncumbranceLevel = NonNullable<PlayerCharacter["encumbranceLevel"]>;
+
+function encumbranceMessage(
+  level: EncumbranceLevel,
+  carriedWeight: number,
+  carryingCapacity: number,
+): string | null {
+  switch (level) {
+    case "OVER_MAXIMUM":
+      return `Carga máxima superada: ${formatWeight(carriedWeight)} lb superan tu máximo de ${carryingCapacity} lb. No puedes moverte con normalidad.`;
+    case "HEAVILY_ENCUMBERED":
+      return `Muy sobrecargado: ${formatWeight(carriedWeight)} lb superan FUE × 10. Velocidad −4 casillas (−20 pies).`;
+    case "ENCUMBERED":
+      return `Sobrecargado: ${formatWeight(carriedWeight)} lb superan FUE × 5. Velocidad −2 casillas (−10 pies).`;
+    default:
+      return null;
+  }
 }
 
 function ProficiencyGroup({ label, items }: { label: string; items: string[] }) {
