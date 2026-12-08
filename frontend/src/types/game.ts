@@ -76,8 +76,12 @@ export interface PlayerCharacter {
   carriedWeight?: number;
   /** SRD carrying capacity in pounds (Strength × 15). */
   carryingCapacity?: number;
-  /** Display-only warning flag; speed is not modified yet. */
+  /** True when the carried weight exceeds the maximum load (Strength × 15). */
   encumbered?: boolean;
+  /** Walking speed after variant encumbrance, in 5-ft squares (backend-authoritative). */
+  effectiveSpeed?: number;
+  /** Variant encumbrance band computed by the backend. */
+  encumbranceLevel?: "NORMAL" | "ENCUMBERED" | "HEAVILY_ENCUMBERED" | "OVER_MAXIMUM";
 }
 
 export type EntityKind = "PLAYER" | "ENEMY" | "NPC" | "ITEM";

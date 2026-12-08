@@ -559,7 +559,9 @@ export function Game() {
           concentrationRounds={concentrationRounds}
           movementUsed={typeof myEntity?.data?.movementUsed === "number" ? myEntity.data.movementUsed : 0}
           movementMax={
-            typeof myEntity?.data?.movementMax === "number" ? myEntity.data.movementMax : myEntity?.speed ?? 0
+            typeof myEntity?.data?.movementMax === "number"
+              ? myEntity.data.movementMax
+              : (myCharacter?.effectiveSpeed ?? myEntity?.speed ?? 0)
           }
           actionUsed={Boolean(myEntity?.data?.actionUsed)}
           selectedTargetName={mode === "attack" ? selectedEntity?.name : undefined}
