@@ -1,9 +1,11 @@
 package com.dndmasters.ai.dm;
 
+import com.dndmasters.content.MapGenerator;
 import com.dndmasters.engine.combat.Condition;
 import com.dndmasters.engine.rules.Skills;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +19,8 @@ public class DmActionValidator {
 
     private static final Set<String> KNOWN_TYPES = Set.of(
             "NARRATE", "REQUEST_CHECK", "START_COMBAT", "SPAWN_ENEMY", "SHIFT_SCENE", "GRANT_REWARD",
-            "END_ADVENTURE", "OPEN_SHOP", "APPLY_CONDITION", "REMOVE_CONDITION", "SET_SURPRISED");
+            "END_ADVENTURE", "OPEN_SHOP", "APPLY_CONDITION", "REMOVE_CONDITION", "SET_SURPRISED",
+            "GENERATE_SCENE");
 
     private static final int MIN_DC = 1;
     private static final int MAX_DC = 30;
@@ -60,6 +63,16 @@ public class DmActionValidator {
             case "SPAWN_ENEMY" -> action.enemyName() == null || action.enemyName().isBlank()
                     ? null
                     : DmAction.spawnEnemy(action.enemyName().trim());
+            case "GENERATE_SCENE" -> {
+                if (!MapGenerator.isSupportedTheme(action.theme())) {
+                    yield null;
+                }
+                String title = action.title() == null || action.title().isBlank()
+                        ? null
+                        : action.title().trim();
+                yield DmAction.generateScene(
+                        action.theme().trim().toLowerCase(Locale.ROOT), title);
+            }
             case "GRANT_REWARD" -> action.itemName() == null ? null : action;
             case "APPLY_CONDITION" -> {
                 Condition condition = Condition.fromCode(action.condition());

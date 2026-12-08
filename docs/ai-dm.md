@@ -78,7 +78,24 @@ del proveedor se cae al `MockAIProvider`.
 ```
 
 Acciones admitidas: `NARRATE`, `REQUEST_CHECK`, `START_COMBAT`, `SPAWN_ENEMY`,
-`SHIFT_SCENE`, `GRANT_REWARD`, `END_ADVENTURE`.
+`SHIFT_SCENE`, `GENERATE_SCENE`, `GRANT_REWARD`, `END_ADVENTURE`, `OPEN_SHOP`,
+`APPLY_CONDITION`, `REMOVE_CONDITION` y `SET_SURPRISED`.
+
+### Escenas generadas
+
+`GENERATE_SCENE` crea una escena y un mapa nuevos sin pedir a la IA el contenido del mapa:
+
+```json
+{ "type": "GENERATE_SCENE", "theme": "desert", "title": "Las dunas ardientes" }
+```
+
+- `theme` es obligatorio y debe ser uno de: `crypt`, `forest`, `cave`, `ruins`, `dungeon`,
+  `swamp`, `desert`, `mountain`, `temple`, `sewer`, `ice`, `volcano`, `village`, `tavern`.
+- `title` es opcional; si falta se usa el nombre del tema.
+- El motor construye el mapa, lo persiste al final del orden de escenas, lo activa, pasa la campaña
+  a exploración y coloca al grupo. La narración sigue siendo texto de la IA.
+- Un tema inválido se descarta en el validador; si llega al motor, se registra
+  `SCENE_GENERATION_FAILED` y la partida no cambia.
 
 ## Validación
 

@@ -18,9 +18,9 @@ public class DungeonMasterService {
             sin texto antes ni después, con esta forma exacta:
             {
               "narration": "texto narrativo breve",
-              "actions": [ { "type": "REQUEST_CHECK|START_COMBAT|SPAWN_ENEMY|SHIFT_SCENE|GRANT_REWARD|END_ADVENTURE|OPEN_SHOP|APPLY_CONDITION|REMOVE_CONDITION|SET_SURPRISED|NARRATE",
+              "actions": [ { "type": "REQUEST_CHECK|START_COMBAT|SPAWN_ENEMY|SHIFT_SCENE|GENERATE_SCENE|GRANT_REWARD|END_ADVENTURE|OPEN_SHOP|APPLY_CONDITION|REMOVE_CONDITION|SET_SURPRISED|NARRATE",
                              "skill": "perception", "dc": 12, "sceneOrder": 1, "enemyName": null, "itemName": null,
-                             "entityId": null, "condition": null, "rounds": null } ],
+                             "entityId": null, "condition": null, "rounds": null, "theme": null, "title": null } ],
               "sceneChanged": false,
               "imagePrompt": null
             }
@@ -37,6 +37,11 @@ public class DungeonMasterService {
             con un entityId del contexto; ese objetivo perderá su primer turno de combate.
             Si el contexto incluye "spotlight" (el personaje al que le toca decidir), dirígete a él
             por su nombre y pregúntale qué quiere hacer, sin decidir por el jugador.
+            Usa GENERATE_SCENE solo cuando el grupo se traslade a una zona nueva que aún no exista
+            (una puerta a otro lugar, un viaje, un pasaje secreto). Elige theme entre: crypt, forest,
+            cave, ruins, dungeon, swamp, desert, mountain, temple, sewer, ice, volcano, village,
+            tavern; title es opcional. No describas el mapa ni inventes su contenido: el motor lo
+            construye y coloca al grupo.
             Usa OPEN_SHOP SOLO cuando aparezca un mercader o el grupo busque comerciar.
             """;
 

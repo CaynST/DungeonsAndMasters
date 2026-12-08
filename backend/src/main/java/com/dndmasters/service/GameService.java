@@ -5,6 +5,7 @@ import com.dndmasters.ai.dm.DmAction;
 import com.dndmasters.ai.dm.DmContext;
 import com.dndmasters.ai.dm.DmResponse;
 import com.dndmasters.content.Bestiary;
+import com.dndmasters.content.MapGenerator;
 import com.dndmasters.domain.Attack;
 import com.dndmasters.domain.Ability;
 import com.dndmasters.domain.Campaign;
@@ -20,6 +21,7 @@ import com.dndmasters.domain.GamePhase;
 import com.dndmasters.domain.GameState;
 import com.dndmasters.domain.InventoryItem;
 import com.dndmasters.domain.PlayerCharacter;
+import com.dndmasters.domain.Scene;
 import com.dndmasters.engine.board.MoveResult;
 import com.dndmasters.engine.board.MovementValidator;
 import com.dndmasters.engine.combat.Condition;
@@ -1616,6 +1618,14 @@ public class GameService {
                         actionsOut.add("START_COMBAT_FAILED");
                     }
                 }
+                case "GENERATE_SCENE" -> {
+                    Scene generated = generateScene(campaignId, sceneId, action.theme(), action.title(),
+                            eventsOut, actionsOut);
+                    if (generated != null) {
+                        sceneId = generated.id();
+                        sceneOrder = generated.orderIndex();
+                    }
+                }
                 case "SPAWN_ENEMY" -> spawnEnemy(campaignId, sceneId, action.enemyName(), eventsOut, actionsOut);
                 case "REQUEST_CHECK" -> {
                     checkRequest = new CheckRequest(action.skill(), action.dc(), null,
@@ -1686,6 +1696,34 @@ public class GameService {
     List<String> applyDmActionNames(Long campaignId, Long userId, List<DmAction> actions) {
         DmResponse response = new DmResponse("", actions == null ? List.of() : actions, false, null);
         return applyDm(campaignId, userId, response).actions();
+    }
+
+    /**
+     * Builds, persists and activates a new procedural scene after the current one. An unsupported
+     * theme is rejected through a persisted event and a failure action id instead of an exception,
+     * mirroring {@link #spawnEnemy}. The engine places the party and owns the whole map layout.
+     */
+    private Scene generateScene(Long campaignId, Long currentSceneId, String theme, String title,
+                                List<GameEvent> eventsOut, List<String> actionsOut) {
+        if (!MapGenerator.isSupportedTheme(theme)) {
+            eventsOut.add(events.record(campaignId, currentSceneId, "SCENE_GENERATION_FAILED", "Dungeon Master",
+                    "No se pudo generar la escena: el tema \"" + (theme == null ? "" : theme)
+                            + "\" no es válido.", Map.of("theme", theme == null ? "" : theme,
+                    "reason", "UNKNOWN_THEME")));
+            actionsOut.add("GENERATE_SCENE_FAILED:UNKNOWN_THEME");
+            return null;
+        }
+        Scene generated = campaigns.generateScene(campaignId, theme, title);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("sceneId", generated.id());
+        data.put("orderIndex", generated.orderIndex());
+        data.put("theme", theme.trim().toLowerCase(Locale.ROOT));
+        data.put("title", generated.title());
+        data.put("mapId", generated.mapId());
+        eventsOut.add(events.record(campaignId, generated.id(), "SCENE_GENERATED", "Dungeon Master",
+                "La aventura continúa en " + generated.title() + ".", data));
+        actionsOut.add("GENERATE_SCENE:" + generated.id());
+        return generated;
     }
 
     /**
@@ -1813,9 +1851,11 @@ public class GameService {
     private int actionPriority(String type) {
         return switch (type) {
             case "SHIFT_SCENE" -> 0;
+            // Generated scenes activate before spawning so the new tokens land in the new map.
+            case "GENERATE_SCENE" -> 1;
             // Spawn before opening combat so a newly summoned creature joins the initiative order.
-            case "SPAWN_ENEMY" -> 1;
-            case "START_COMBAT" -> 2;
+            case "SPAWN_ENEMY" -> 2;
+            case "START_COMBAT" -> 3;
             default -> 3;
         };
     }
