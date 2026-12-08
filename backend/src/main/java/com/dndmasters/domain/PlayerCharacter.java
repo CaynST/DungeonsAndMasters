@@ -62,12 +62,31 @@ public class PlayerCharacter {
     }
 
     /**
-     * Display-only flag for R-15: true when the carried weight exceeds capacity.
-     * Movement and speed are intentionally unchanged until encumbrance rules are
-     * integrated into the turn economy.
+     * True when the carried weight exceeds the SRD maximum load (FUE × 15).
+     * At this level variant encumbrance leaves the character unable to move normally.
      */
     public boolean isEncumbered() {
         return totalCarriedWeight() > carryingCapacity();
+    }
+
+    /** Variant encumbrance band for this sheet (R-18b). */
+    public EncumbranceRules.Level encumbranceLevel() {
+        return EncumbranceRules.level(this);
+    }
+
+    /** Walking speed after variant encumbrance, in 5-ft grid squares. */
+    public int effectiveSpeed() {
+        return EncumbranceRules.effectiveSpeed(speed, this);
+    }
+
+    // Jackson serializes these getters so the sheet can show the penalty without
+    // duplicating the thresholds on the client.
+    public int getEffectiveSpeed() {
+        return effectiveSpeed();
+    }
+
+    public String getEncumbranceLevel() {
+        return encumbranceLevel().name();
     }
 
     // Jackson serializes these getters so the sheet and shop can display the values

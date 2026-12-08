@@ -12,6 +12,7 @@ import com.dndmasters.domain.CampaignPage;
 import com.dndmasters.domain.CampaignStatus;
 import com.dndmasters.domain.CombatParticipant;
 import com.dndmasters.domain.CombatState;
+import com.dndmasters.domain.EncumbranceRules;
 import com.dndmasters.domain.EntityKind;
 import com.dndmasters.domain.GameEntity;
 import com.dndmasters.domain.GameEvent;
@@ -310,10 +311,17 @@ public class GameService {
         if (!result.ok()) {
             return ActionResult.error(result.reason());
         }
+        // Variant encumbrance is computed from the live character sheet, so a shop purchase
+        // or inventory edit applies even if the token was created with the base speed.
+        PlayerCharacter character = characterFor(actor);
+        if (EncumbranceRules.level(character) == EncumbranceRules.Level.OVER_MAXIMUM) {
+            return ActionResult.error("No puedes moverte: tu carga supera el máximo (FUE × 15).");
+        }
         // Cumulative movement this turn must respect the allowance (speed, doubled by Dash),
         // reduced by conditions such as exhaustion, grappling or crawling while prone.
         int used = com.dndmasters.engine.combat.TurnEconomy.movementUsed(actor.getData());
-        int effectiveSpeed = ConditionRules.effectiveSpeed(actor.getSpeed(), conditions);
+        int effectiveSpeed = EncumbranceRules.effectiveSpeed(
+                ConditionRules.effectiveSpeed(actor.getSpeed(), conditions), character);
         int allowance = com.dndmasters.engine.combat.TurnEconomy
                 .movementAllowance(actor.getData(), effectiveSpeed);
         int cap = effectiveSpeed
@@ -525,7 +533,9 @@ public class GameService {
             return ActionResult.error("No puedes levantarte: tu velocidad es 0.");
         }
 
-        int walkingSpeed = ConditionRules.effectiveSpeed(actor.getSpeed(), conditions.without(Condition.PRONE));
+        int walkingSpeed = EncumbranceRules.effectiveSpeed(
+                ConditionRules.effectiveSpeed(actor.getSpeed(), conditions.without(Condition.PRONE)),
+                characterFor(actor));
         int cost = Math.max(1, (walkingSpeed + 1) / 2);
         int used = com.dndmasters.engine.combat.TurnEconomy.movementUsed(actor.getData());
         int allowance = com.dndmasters.engine.combat.TurnEconomy
@@ -733,6 +743,17 @@ public class GameService {
                 .findFirst().map(event -> Json.readMap(event.dataJson())).orElse(Map.of());
         return new ActionResult(true, null, null, recorded, null, null,
                 attackData.isEmpty() ? null : attackData, List.of(), false);
+    }
+
+    /**
+     * Character sheet behind a player token. Legacy or non-character actors return null,
+     * which the pure encumbrance rule interprets as an unencumbered base speed.
+     */
+    private PlayerCharacter characterFor(GameEntity actor) {
+        if (actor.getKind() != EntityKind.PLAYER || actor.getRefId() == null) {
+            return null;
+        }
+        return characters.findById(actor.getRefId()).map(characterMapper::toDomain).orElse(null);
     }
 
     /** Material components need a focus/pouch; existing tokens may predate the data flag. */
@@ -1066,7 +1087,9 @@ public class GameService {
         String message;
         switch (type) {
             case PlayerAction.DASH -> {
-                int effectiveSpeed = ConditionRules.effectiveSpeed(actor.getSpeed(), Conditions.of(actor));
+                int effectiveSpeed = EncumbranceRules.effectiveSpeed(
+                        ConditionRules.effectiveSpeed(actor.getSpeed(), Conditions.of(actor)),
+                        characterFor(actor));
                 if (effectiveSpeed <= 0) {
                     return ActionResult.error("No puedes correr: tu velocidad es 0.");
                 }
