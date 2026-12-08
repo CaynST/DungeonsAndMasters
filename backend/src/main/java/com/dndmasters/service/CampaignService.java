@@ -6,6 +6,7 @@ import com.dndmasters.content.AdventureDefinition.NpcDefinition;
 import com.dndmasters.content.AdventureDefinition.Placement;
 import com.dndmasters.content.AdventureDefinition.SceneDefinition;
 import com.dndmasters.content.Bestiary;
+import com.dndmasters.content.MapGenerator;
 import com.dndmasters.content.ValdrosAdventure;
 import com.dndmasters.domain.Campaign;
 import com.dndmasters.domain.CampaignPage;
@@ -395,6 +396,46 @@ public class CampaignService {
         events.record(campaignId, first.getId(), "CAMPAIGN_STARTED", "Sistema",
                 "La compañía llega a " + campaign.getName() + ".", Map.of());
         return state(campaignId);
+    }
+
+    /**
+     * Builds and activates a new procedural scene after every existing one, then places the party
+     * on its free spawn cells. Only the theme and an optional title come from the DM: the map
+     * layout, tokens and phase are engine-owned so no AI world simulation is required.
+     *
+     * @throws IllegalArgumentException when the theme is not supported by {@link MapGenerator}
+     */
+    @Transactional
+    public Scene generateScene(Long campaignId, String theme, String title) {
+        requireCampaign(campaignId);
+        if (!MapGenerator.isSupportedTheme(theme)) {
+            throw new IllegalArgumentException("Tema de escena inválido: " + theme);
+        }
+        String normalizedTheme = theme.trim().toLowerCase(Locale.ROOT);
+        int nextOrder = scenes.findByCampaignIdOrderByOrderIndexAsc(campaignId).stream()
+                .mapToInt(SceneEntity::getOrderIndex)
+                .max()
+                .orElse(-1) + 1;
+
+        MapGenerator.Layout layout = MapGenerator.generate(normalizedTheme, 14, 10, random);
+        MapEntity map = mapMapper.toEntity(layout.map(), campaignId);
+        maps.save(map);
+
+        SceneEntity scene = new SceneEntity();
+        scene.setCampaignId(campaignId);
+        scene.setOrderIndex(nextOrder);
+        scene.setTitle(title == null || title.isBlank() ? layout.map().getName() : title.trim());
+        scene.setDescription(null);
+        scene.setKind("EXPLORATION");
+        scene.setImageUrl("/images/scenes/theme-" + normalizedTheme + ".png");
+        scene.setMapId(map.getId());
+        scenes.save(scene);
+
+        updateCampaignPhase(campaignId, GamePhase.EXPLORATION, scene.getId());
+        ensurePartyInScene(campaignId, scene.getId());
+        return new Scene(scene.getId(), campaignId, scene.getOrderIndex(), scene.getTitle(),
+                scene.getDescription(), scene.getKind(), scene.getImagePrompt(), scene.getImageUrl(),
+                scene.getMapId());
     }
 
     /** Free cells near the left-middle of the scene's map, used to place the party. */

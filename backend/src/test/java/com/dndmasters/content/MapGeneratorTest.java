@@ -33,6 +33,15 @@ class MapGeneratorTest {
     }
 
     @Test
+    void recognisesSupportedThemesIgnoringCaseAndWhitespace() {
+        assertThat(MapGenerator.isSupportedTheme("crypt")).isTrue();
+        assertThat(MapGenerator.isSupportedTheme(" DESERT ")).isTrue();
+        assertThat(MapGenerator.isSupportedTheme("Tavern")).isTrue();
+        assertThat(MapGenerator.isSupportedTheme("banana")).isFalse();
+        assertThat(MapGenerator.isSupportedTheme(null)).isFalse();
+    }
+
+    @Test
     void keepsPartySpawnInsideBoundsAndFree() {
         MapGenerator.Layout layout = MapGenerator.generate("crypt", 12, 10, new Random(3));
         layout.partySpawn().forEach(spawn -> {

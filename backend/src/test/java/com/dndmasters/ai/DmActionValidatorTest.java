@@ -76,6 +76,33 @@ class DmActionValidatorTest {
     }
 
     @Test
+    void acceptsGenerateSceneThemesAndNormalisesTitle() {
+        DmResponse raw = new DmResponse("n", java.util.List.of(
+                DmAction.generateScene("  DESERT ", "  Las dunas  ")), false, null);
+
+        DmResponse clean = validator.sanitize(raw, new DmContext());
+
+        assertThat(clean.actions()).hasSize(1);
+        assertThat(clean.actions().get(0).type()).isEqualTo("GENERATE_SCENE");
+        assertThat(clean.actions().get(0).theme()).isEqualTo("desert");
+        assertThat(clean.actions().get(0).title()).isEqualTo("Las dunas");
+    }
+
+    @Test
+    void dropsGenerateSceneWithUnknownOrBlankThemes() {
+        DmResponse unknown = new DmResponse("n", java.util.List.of(
+                DmAction.generateScene("banana", "Mundo raro")), false, null);
+        DmResponse blank = new DmResponse("n", java.util.List.of(
+                DmAction.generateScene("   ", null)), false, null);
+        DmResponse missing = new DmResponse("n", java.util.List.of(
+                DmAction.generateScene(null, null)), false, null);
+
+        assertThat(validator.sanitize(unknown, new DmContext()).actions()).isEmpty();
+        assertThat(validator.sanitize(blank, new DmContext()).actions()).isEmpty();
+        assertThat(validator.sanitize(missing, new DmContext()).actions()).isEmpty();
+    }
+
+    @Test
     void acceptsSetSurprisedOnlyWithATarget() {
         DmResponse valid = new DmResponse("n", java.util.List.of(DmAction.setSurprised(7L)), false, null);
         DmResponse missing = new DmResponse("n", java.util.List.of(DmAction.setSurprised(null)), false, null);

@@ -19,11 +19,21 @@ public final class MapGenerator {
 
     private static final String[] THEMES = {"crypt", "forest", "cave", "ruins", "dungeon", "swamp"};
 
+    /** Every theme {@link #generate} knows how to dress; kept in sync with {@code themeLabel}. */
+    private static final java.util.Set<String> SUPPORTED_THEMES = java.util.Set.of(
+            "crypt", "forest", "cave", "ruins", "dungeon", "swamp", "desert", "mountain",
+            "temple", "sewer", "ice", "volcano", "village", "tavern");
+
     private MapGenerator() {
     }
 
     public static String randomTheme(Random random) {
         return THEMES[random.nextInt(THEMES.length)];
+    }
+
+    /** True when {@code theme} names a supported map style, ignoring case and surrounding spaces. */
+    public static boolean isSupportedTheme(String theme) {
+        return theme != null && SUPPORTED_THEMES.contains(theme.trim().toLowerCase(java.util.Locale.ROOT));
     }
 
     public static Layout generate(String theme, int width, int height, Random random) {
